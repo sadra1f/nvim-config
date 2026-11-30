@@ -28,6 +28,65 @@ return {
 				},
 			},
 			filesystem = {
+				window = {
+					mappings = {
+						["F"] = (vim.fn.has("macunix") == 1 or vim.fn.has("linux") == 1) and {
+							function(state)
+								local node = state.tree:get_node()
+								local path = node and node.path
+
+								if not path then
+									return
+								end
+
+								local function notify_failure()
+									vim.notify("Could not reveal in file manager: " .. path, vim.log.levels.ERROR)
+								end
+
+								local function run_file_manager(command, on_failure)
+									local on_exit = vim.schedule_wrap(function(result)
+										if result.code ~= 0 then
+											on_failure()
+										end
+									end)
+									local started = pcall(
+										vim.system,
+										command,
+										{ detach = true, stdout = false, stderr = false },
+										on_exit
+									)
+									if not started then
+										on_failure()
+									end
+								end
+
+								if vim.fn.has("macunix") == 1 then
+									run_file_manager({ "/usr/bin/open", "-R", path }, notify_failure)
+									return
+								end
+
+								local function open_parent()
+									run_file_manager({ "xdg-open", vim.fs.dirname(path) }, notify_failure)
+								end
+
+								run_file_manager({
+									"gdbus",
+									"call",
+									"--session",
+									"--dest",
+									"org.freedesktop.FileManager1",
+									"--object-path",
+									"/org/freedesktop/FileManager1",
+									"--method",
+									"org.freedesktop.FileManager1.ShowItems",
+									("[%q]"):format(vim.uri_from_fname(path)),
+									"''",
+								}, open_parent)
+							end,
+							desc = "Reveal in file manager",
+						} or nil,
+					},
+				},
 				filtered_items = {
 					visible = true,
 				},
