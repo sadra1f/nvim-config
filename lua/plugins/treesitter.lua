@@ -49,14 +49,25 @@ return {
 				end
 			end
 
-			local function startTreesitter(bufnr, parser_name)
-				-- syntax highlighting, provided by Neovim
+			local function startTreesitter(bufnr, parser_name, winid)
+				if not vim.api.nvim_buf_is_loaded(bufnr) then
+					return
+				end
+
+				-- Syntax highlighting, provided by Neovim
 				vim.treesitter.start(bufnr, parser_name)
-				-- folds, provided by Neovim
-				vim.wo.foldexpr = "v:lua.vim.treesitter.foldexpr()"
-				vim.wo.foldmethod = "expr"
+
+				-- Keep diff folds so changed lines stay visible.
+				if vim.api.nvim_win_is_valid(winid) and vim.api.nvim_win_get_buf(winid) == bufnr then
+					local winopts = vim.wo[winid][0]
+					if not winopts.diff then
+						winopts.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+						winopts.foldmethod = "expr"
+					end
+				end
+
 				-- indentation, provided by nvim-treesitter
-				vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+				vim.bo[bufnr].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
 			end
 
 			vim.api.nvim_create_autocmd("User", {
@@ -73,6 +84,7 @@ return {
 				group = group,
 				callback = function(event)
 					local bufnr = event.buf
+					local winid = vim.api.nvim_get_current_win()
 					local filetype = vim.api.nvim_get_option_value("filetype", { buf = bufnr })
 
 					if filetype == "" then
@@ -89,14 +101,12 @@ return {
 						return
 					end
 
-					local parser_installed = pcall(vim.treesitter.get_installed, bufnr, parser_name)
-
-					if parser_installed then
-						startTreesitter(bufnr, parser_name)
+					if vim.treesitter.language.add(parser_name) then
+						startTreesitter(bufnr, parser_name, winid)
 					else
 						installCLI()
 						treesitter.install({ parser_name }):await(function()
-							startTreesitter(bufnr, parser_name)
+							startTreesitter(bufnr, parser_name, winid)
 						end)
 					end
 				end,
