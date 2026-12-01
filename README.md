@@ -36,11 +36,12 @@ Press `<Space>` followed by `?` to open a searchable list of all available keyma
 
 ## Directory Structure
 
-| Path           | Purpose                                                                                      |
-| -------------- | -------------------------------------------------------------------------------------------- |
-| `init.lua`     | Neovim entry point.                                                                          |
-| `lua/config/`  | Core options, keymaps, autocommands, menus, explorer settings, helpers, and lazy.nvim setup. |
-| `lua/plugins/` | Plugin specifications and individual plugin configurations.                                  |
+| Path           | Purpose                                                                               |
+| -------------- | ------------------------------------------------------------------------------------- |
+| `init.lua`     | Neovim entry point.                                                                   |
+| `lua/config/`  | Core options, keymaps, autocommands, explorer settings, helpers, and lazy.nvim setup. |
+| `lua/plugins/` | Plugin specifications and individual plugin configurations loaded by lazy.nvim.       |
+| `plugin/`      | Startup scripts sourced by Neovim, including the popup menu in `menus.vim`.           |
 
 ## Notes
 
