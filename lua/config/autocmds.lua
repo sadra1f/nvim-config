@@ -6,6 +6,7 @@ local yank_group = augroup("HighlightYank", {})
 
 local current_tab = 0
 local last_tab = 0
+local current_tabpage
 
 vim.filetype.add({
 	extension = {
@@ -116,11 +117,12 @@ autocmd({ "BufRead", "BufNewFile" }, {
 autocmd("TabEnter", {
 	group = vim.api.nvim_create_augroup("NeotreeOpen", { clear = true }),
 	callback = function()
+		current_tabpage = vim.api.nvim_get_current_tabpage()
 		current_tab = vim.fn.tabpagenr()
 		last_tab = vim.fn.tabpagenr("$")
 
 		-- tab-local flag so it only runs once per tab
-		if vim.t.neotree_opened then
+		if vim.t.neotree_opened or vim.t.codecompanion_cli then
 			return
 		end
 
@@ -141,6 +143,10 @@ autocmd("TabEnter", {
 autocmd("TabClosed", {
 	group = vim.api.nvim_create_augroup("TabCloseGoPrevious", { clear = true }),
 	callback = function()
+		if current_tabpage and vim.api.nvim_tabpage_is_valid(current_tabpage) then
+			return
+		end
+
 		-- If there is a previous tab and we aren't on the last tab, go to it
 		if vim.fn.tabpagenr() > 1 and current_tab < last_tab then
 			vim.cmd("tabprevious")
