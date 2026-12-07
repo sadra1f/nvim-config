@@ -93,37 +93,45 @@ end
 local function open_codex_agents(session)
 	local buf = session.bufnr
 	local deadline = vim.uv.now() + 15000
-	local sent_command = false
-	local submitted_command = false
+	local sent_open_key = false
 
 	local function send_next_key()
-		if not session.provider:is_running() or not vim.api.nvim_buf_is_loaded(buf) or vim.uv.now() >= deadline then
+		if not session.provider:is_running() or not vim.api.nvim_buf_is_loaded(buf) then
 			return
 		end
 
 		local first_line = math.max(0, vim.api.nvim_buf_line_count(buf) - vim.o.lines)
 		local screen = "\n" .. table.concat(vim.api.nvim_buf_get_lines(buf, first_line, -1, false), "\n") .. "\n"
-		local composer_hint = screen:find(" for agents", 1, true) or screen:find(" for shortcuts", 1, true)
+
+		local trust_prompt = screen:find("\n *Folder access")
+			or screen:find("Do you trust the contents of this directory?", 1, true)
+		local update_prompt = screen:find("Update available", 1, true)
+			and screen:find("Skip until next version", 1, true)
+
+		if trust_prompt or update_prompt then
+			deadline = vim.uv.now() + 15000
+			vim.defer_fn(send_next_key, 250)
+			return
+		end
+		if vim.uv.now() >= deadline then
+			return
+		end
+
+		local menu_open = screen:find("\n *Agent command center") or screen:find("\n *Command Center")
+		if sent_open_key and menu_open and not screen:find("Loading [^\n]*tasks") then
+			vim.api.nvim_chan_send(vim.bo[buf].channel, "\27[C") -- Right Arrow
+			return
+		end
+
+		-- The startup preview shows "for shortcuts" before the composer accepts input.
 		local input = screen:match(".*\n *› *(.-) *\n")
-
-		if sent_command then
-			local menu_open = screen:find("\n *Agent command center") or screen:find("\n *Command Center")
-
-			if menu_open and not screen:find("Loading [^\n]*tasks") then
-				vim.api.nvim_chan_send(vim.bo[buf].channel, "\27[C") -- Right Arrow
-				return
-			elseif
-				not menu_open
-				and not submitted_command
-				and screen:find("\n *› /agents *\n")
-				and screen:find("\n *› /agents +%S")
-			then
-				-- Codex can echo the text before its slash commands are ready.
-				vim.api.nvim_chan_send(vim.bo[buf].channel, "\r")
-				submitted_command = true
-			end
-		elseif composer_hint and (input == "" or input == "Ask Codex to do anything") then
-			sent_command = session.provider:send("/agents", { submit = false })
+		if
+			not sent_open_key
+			and screen:find("← for agents", 1, true)
+			and (input == "" or input == "Ask Codex to do anything")
+		then
+			vim.api.nvim_chan_send(vim.bo[buf].channel, "\27[D") -- Left Arrow
+			sent_open_key = true
 		end
 
 		vim.defer_fn(send_next_key, 50)
