@@ -2,12 +2,19 @@
 local agent_sessions = setmetatable({}, { __mode = "v" })
 local agent_tabs = {}
 
-local function find_agent_window(agent)
+local function find_agent_session(agent)
 	for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
 		local session = agent_sessions[vim.api.nvim_win_get_buf(win)]
 		if session and session.agent_name == agent and session.provider:is_running() then
-			return win, session
+			return session, win
 		end
+	end
+end
+
+local function focus_agent_window(win)
+	if vim.api.nvim_win_is_valid(win) then
+		vim.api.nvim_set_current_win(win)
+		vim.cmd.startinsert()
 	end
 end
 
@@ -22,17 +29,16 @@ local function open_agent(agent, prompt)
 		end
 	end
 
-	local win, session = find_agent_window(agent)
+	local session, win = find_agent_session(agent)
 	if not session then
 		require("codecompanion").cli({ agent = agent })
-		win, session = find_agent_window(agent)
+		session = find_agent_session(agent)
 	end
-	if session then
-		if text then
-			session:send(text, { submit = false })
-		end
-		vim.api.nvim_set_current_win(win)
-		vim.cmd.startinsert()
+	if session and text then
+		session:send(text, { submit = false })
+	end
+	if win then
+		focus_agent_window(win)
 	end
 end
 
@@ -53,6 +59,7 @@ local function open_agent_tab(agent)
 	local entry = agent_tabs[agent]
 	if entry and vim.api.nvim_tabpage_is_valid(entry.tab) then
 		vim.api.nvim_set_current_tabpage(entry.tab)
+		focus_agent_window(vim.fn.bufwinid(entry.bufnr))
 		return
 	end
 
@@ -72,7 +79,6 @@ local function open_agent_tab(agent)
 	local win = vim.api.nvim_get_current_win()
 	agent_tabs[agent] = { tab = tab, bufnr = session.bufnr }
 	session.ui:show_in_win({ winnr = win })
-	vim.cmd.startinsert()
 
 	vim.api.nvim_create_autocmd("WinClosed", {
 		pattern = tostring(win),
@@ -221,7 +227,7 @@ return {
 						},
 					},
 					opts = {
-						auto_insert = true,
+						auto_insert = false,
 						reload = true,
 					},
 				},
@@ -279,6 +285,15 @@ return {
 				local session = require("codecompanion.interactions.cli").last_cli()
 				if session and session.bufnr == event.data.bufnr then
 					agent_sessions[session.bufnr] = session
+				end
+			end,
+		})
+		vim.api.nvim_create_autocmd("User", {
+			group = cli_group,
+			pattern = "CodeCompanionCLIOpened",
+			callback = function(event)
+				if vim.api.nvim_get_current_buf() == event.data.bufnr then
+					vim.cmd.startinsert()
 				end
 			end,
 		})
