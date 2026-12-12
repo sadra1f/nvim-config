@@ -4,7 +4,7 @@ My personal Neovim configuration, originally based on [ThePrimeagen/init.lua](ht
 
 ## Requirements
 
-- Neovim v0.12
+- Neovim v0.12 or later
 - tree-sitter-cli
 - ripgrep
 - GNU sed

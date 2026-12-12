@@ -3,6 +3,7 @@ local config_group = augroup("TheConfig", {})
 
 local autocmd = vim.api.nvim_create_autocmd
 local yank_group = augroup("HighlightYank", {})
+local highlight_yank = vim.hl.hl_op or vim.hl.on_yank
 
 local current_tab = 0
 local last_tab = 0
@@ -19,7 +20,7 @@ autocmd("TextYankPost", {
 	group = yank_group,
 	pattern = "*",
 	callback = function()
-		vim.highlight.on_yank({
+		highlight_yank({
 			higroup = "IncSearch",
 			timeout = 40,
 		})
@@ -47,6 +48,10 @@ autocmd({ "BufWritePre" }, {
 autocmd("LspAttach", {
 	group = config_group,
 	callback = function(e)
+		local function show_diagnostic_after_jump(_, bufnr)
+			vim.diagnostic.open_float({ bufnr = bufnr, scope = "cursor", focus = false })
+		end
+
 		vim.keymap.set("n", "gd", function()
 			vim.lsp.buf.definition()
 		end, { buffer = e.buf, desc = "Go to definition" })
@@ -76,10 +81,10 @@ autocmd("LspAttach", {
 			vim.lsp.buf.signature_help()
 		end, { buffer = e.buf, desc = "Show signature help" })
 		vim.keymap.set("n", "[d", function()
-			vim.diagnostic.goto_next()
+			vim.diagnostic.jump({ count = 1, on_jump = show_diagnostic_after_jump })
 		end, { buffer = e.buf, desc = "Go to next diagnostic" })
 		vim.keymap.set("n", "]d", function()
-			vim.diagnostic.goto_prev()
+			vim.diagnostic.jump({ count = -1, on_jump = show_diagnostic_after_jump })
 		end, { buffer = e.buf, desc = "Go to previous diagnostic" })
 	end,
 })
@@ -132,7 +137,7 @@ autocmd("TabEnter", {
 		vim.schedule(function()
 			require("neo-tree.command").execute({
 				reveal = true,
-				dir = vim.loop.cwd(),
+				dir = vim.uv.cwd(),
 			})
 			-- keep cursor in previous window
 			vim.cmd("noautocmd wincmd p")

@@ -1,3 +1,5 @@
+local uri_from_fname = vim.uri and vim.uri.from_fname or vim.uri_from_fname
+
 return {
 	{
 		"nvim-neo-tree/neo-tree.nvim",
@@ -79,7 +81,7 @@ return {
 									"/org/freedesktop/FileManager1",
 									"--method",
 									"org.freedesktop.FileManager1.ShowItems",
-									("[%q]"):format(vim.uri_from_fname(path)),
+									("[%q]"):format(uri_from_fname(path)),
 									"''",
 								}, open_parent)
 							end,

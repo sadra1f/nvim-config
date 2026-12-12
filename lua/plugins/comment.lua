@@ -35,7 +35,8 @@ return {
 					if not parser then
 						return fallback
 					end
-					local captures = vim.treesitter.get_captures_at_pos(bufnr, row, col)
+					local captures = vim.treesitter.get_captures and vim.treesitter.get_captures(bufnr, { row, col })
+						or vim.treesitter.get_captures_at_pos(bufnr, row, col)
 					for i = #captures, 1, -1 do
 						local capture = captures[i]
 						local metadata = capture.metadata
