@@ -14,6 +14,7 @@ return {
 				custom_highlights = function(colors)
 					return {
 						CursorLineNr = { fg = colors.lavender, bold = true },
+						CmdlineCwd = { fg = colors.overlay0 },
 					}
 				end,
 			})
