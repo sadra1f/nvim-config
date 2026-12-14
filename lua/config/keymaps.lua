@@ -62,6 +62,7 @@ vim.keymap.set(
 )
 
 vim.keymap.set("n", "<leader>tt", "<cmd>tabnew<CR>", { silent = true, desc = "Open new tab" })
+vim.keymap.set("n", "<leader>tT", "<cmd>-tabnew<CR>", { silent = true, desc = "Open new tab to the left" })
 vim.keymap.set("n", "<leader>tW", "<cmd>tabclose<CR>", { silent = true, desc = "Close current tab" })
 vim.keymap.set("n", "<leader>tw", require("config.helpers").close_tab_and_buffers, {
 	silent = true,
